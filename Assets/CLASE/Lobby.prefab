@@ -132,7 +132,6 @@ GameObject:
   - component: {fileID: 6822553175089215990}
   - component: {fileID: 324283398881585286}
   - component: {fileID: 6268937866428438182}
-  - component: {fileID: 2106618736094052545}
   m_Layer: 5
   m_Name: Lobby
   m_TagString: Untagged
@@ -200,21 +199,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &2106618736094052545
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2175389955642970668}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd4305cb71c5e6145b138357e7d3767c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  lobbyNameLabel: {fileID: 6474633858255223251}
-  playerCountLabel: {fileID: 2586599570567022939}
-  sceneIndex: 0
 --- !u!1 &3889621249426846896
 GameObject:
   m_ObjectHideFlags: 0

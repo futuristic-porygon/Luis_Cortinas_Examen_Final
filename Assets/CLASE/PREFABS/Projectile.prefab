@@ -14,8 +14,8 @@ GameObject:
   - component: {fileID: 441867265308138445}
   - component: {fileID: 814034009869393584}
   - component: {fileID: 8208941577686267868}
-  - component: {fileID: 6086394205896252648}
   - component: {fileID: 7830112018775551355}
+  - component: {fileID: 1740724076236140336}
   m_Layer: 0
   m_Name: Projectile
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 6.94744, y: 1.31, z: 13.2}
-  m_LocalScale: {x: 0.63915336, y: 0.63915336, z: 0.63915336}
+  m_LocalScale: {x: 0.14018886, y: 0.14018886, z: 0.14018886}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -106,8 +106,8 @@ SphereCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 1
   m_Enabled: 1
   serializedVersion: 3
   m_Radius: 0.5
@@ -130,7 +130,7 @@ MonoBehaviour:
   NestedObjects: []
   NetworkedBehaviours:
   - {fileID: 8208941577686267868}
-  - {fileID: 6086394205896252648}
+  - {fileID: 1740724076236140336}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &8208941577686267868
 MonoBehaviour:
@@ -149,20 +149,6 @@ MonoBehaviour:
   SyncParent: 0
   _autoAOIOverride: 1
   DisableSharedModeInterpolation: 0
---- !u!114 &6086394205896252648
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8353571261708967160}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 33f95c76a6064014fbba281e4e786929, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  speed: 20
-  lifeTime: 5
 --- !u!54 &7830112018775551355
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -186,7 +172,24 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 0
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 3
+--- !u!114 &1740724076236140336
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8353571261708967160}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2dc4e3a1fee25184a8188e265fe0c2fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  speed: 100
+  life: 3
+  bulletEffect: {fileID: 4386005402467805292, guid: 4478980c3fe9971458d1af26b61cc42c, type: 3}
+  particleTimer: 2
+  damage: 25
