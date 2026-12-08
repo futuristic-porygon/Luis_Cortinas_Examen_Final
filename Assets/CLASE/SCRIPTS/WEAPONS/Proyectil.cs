@@ -23,6 +23,7 @@ public class Proyectil : NetworkBehaviour
     public override void FixedUpdateNetwork()
     {
         if (!Object.HasStateAuthority) return;
+        Debug.Log("Proyectil activo: " + timerNetwork.RemainingTime(Runner));
 
         Vector3 movement = transform.forward * speed * Runner.DeltaTime;
 

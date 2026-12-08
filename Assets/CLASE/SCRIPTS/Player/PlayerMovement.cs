@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿
+using UnityEngine;
 using Fusion;
 using Fusion.Addons.SimpleKCC;
 
@@ -11,17 +12,16 @@ public class PlayerMovement : NetworkBehaviour
 
     [Networked] private Vector2 movementAxis { get; set; }
     [Networked] private NetworkBool isRunning { get; set; }
+    [Networked] private int kills { get; set; }
 
     public override void FixedUpdateNetwork()
     {
-        // Al igual que la cámara, dejamos que corra tanto en el cliente como en el servidor
         if (kcc == null) return;
 
         if (GetInput(out NetworkInfoData input))
         {
             Vector3 localInput = new Vector3(input.movementAxis.x, 0, input.movementAxis.y);
 
-            // Usamos la rotación actual del Transform (que el KCC ya rotó en PlayerCamera)
             Vector3 moveDirection = kcc.TransformRotation * localInput;
 
             float speed = (input.movingBackwards || input.movingOnXAxis) ? walkSpeed : (input.runInputPressed ? runSpeed : walkSpeed);
@@ -32,7 +32,6 @@ public class PlayerMovement : NetworkBehaviour
                 isRunning = input.runInputPressed && !input.movingBackwards && !input.movingOnXAxis && input.movementAxis.y > 0;
             }
 
-            // Importante: Sin DeltaTime, el KCC se encarga internamente
             kcc.Move(moveDirection * speed);
         }
     }
@@ -45,5 +44,17 @@ public class PlayerMovement : NetworkBehaviour
         animator.SetBool("IsRunning", isRunning);
         animator.SetFloat("WalkingZ", movementAxis.y);
         animator.SetFloat("WalkingX", movementAxis.x);
+    }
+
+    public void SetKills(int value)
+    {
+        if (!Object.HasStateAuthority) return;
+
+        kills = value;
+    }
+
+    public int ReadKills()
+    {
+        return kills;
     }
 }

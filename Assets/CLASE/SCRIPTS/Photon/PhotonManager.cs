@@ -11,6 +11,7 @@ using UnityEngine.SceneManagement;
 using WebSocketSharp;
 
 
+
 /// <summary>
 /// Callback: Un método que se pasa a otra como argumento. Existe una función receptora que se ejecuta mas tarde.
 /// Su función principal es indicar que hacer justo después de que concluya un proceso.
@@ -30,6 +31,7 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private float respawnTime = 3f;
     [SerializeField] private Dictionary<PlayerRef, NetworkObject> players = new Dictionary<PlayerRef, NetworkObject>();
     [SerializeField] private Dictionary<PlayerRef, int> playerSpawnIndices = new Dictionary<PlayerRef, int>();
+    private Dictionary<PlayerRef, int> playerKills = new Dictionary<PlayerRef, int>();
 
     [SerializeField] private GameObject menuPanel;
     [SerializeField] private GameObject startPanel;
@@ -38,7 +40,17 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private GameObject joinPanel;
     [SerializeField] private GameObject connectingPanel;
 
+
+    [SerializeField] private GameObject statsPanel;
+
+    [SerializeField] private GameObject resultsPanel;
+    [SerializeField] private TMPro.TextMeshProUGUI resultsText;
+   
+
+    [SerializeField] private GameObject disconnectPanel;
+
     [SerializeField] private GameObject noServersText;
+    [SerializeField] private GameObject noServersTextMenu;
     [SerializeField] private GameObject noGameText;
 
     [SerializeField] private TMPro.TMP_InputField sessionName;
@@ -55,6 +67,7 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
         Instance = this;
 
         networkRunner = GetComponent<NetworkRunner>();
+        runner = networkRunner;
         networkRunner.ProvideInput = true;
     }
 
@@ -71,6 +84,10 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
+    public void ToggleStatsPanel()
+    {
+        statsPanel.SetActive(!statsPanel.activeSelf);
+    }
     public void OpenServers()
     {
         menuPanel.SetActive(false);
@@ -105,6 +122,7 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
     public void BackToMenu()
     {
         serversPanel.SetActive(false);
+        statsPanel.SetActive(false);
         menuPanel.SetActive(true);
     }
     //Terminaron cositas agregadas
@@ -175,31 +193,62 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
             Debug.LogError("No se pudo crear el servidor: " + result.ShutdownReason);
         }
     }
-    private async Task StartQuickMatch(GameMode mode)
+
+    public async void StartQuickMatch()
     {
-        SceneRef gameScene = SceneRef.FromIndex(0); // Referencia de donde esta la escena, ya sea por índice o nombre
+        connectingPanel.SetActive(true);
 
-        NetworkSceneInfo sceneInfo = new NetworkSceneInfo(); // En esta variable voy a guardar las escenas a usar en mi juego, solo mientras estoy jugando
-                                                             // 0 menu / 1 primer mapa / 2 segundo mapa / 3 menu de zombies
+        SessionInfo availableSession = PhotonManager.sessionList.Find(session =>
+            session.IsOpen && session.PlayerCount < session.MaxPlayers
+        );
 
-        if (gameScene.IsValid) // revisa que el índice sea válido
+        if (availableSession != null)
         {
-            sceneInfo.AddSceneRef(gameScene, LoadSceneMode.Additive); // añadimos la escena a la lista de escenas que podemos usar
+            Debug.Log("Partida disponible encontrada: " + availableSession.Name);
+
+            await StartCustomMatch(GameMode.Client, availableSession.Name);
         }
         else
         {
-            Debug.LogError("Escena no valida");
-        }
+            Debug.Log("No hay partidas disponibles. Creando un nuevo servidor.");
 
-        // argumentos son como los parametros de un método, sin embargo, argumentos se refiere a los datos que pide una llamada a la api
-        await networkRunner.StartGame(new StartGameArgs()
-        {
-            GameMode = mode,
-            SessionName = GenericFunctions.RandomName(5), // esto me sirve para que solo haya una partida en todo el juego, no puede haber más de una sesion con el mismo nombre
-            Scene = sceneInfo,
-            CustomLobbyName = "Looby de pruebas para clase"
-        });
+            sessionName.text = GenericFunctions.RandomName(6);
+
+            privateServer.isOn = false;
+            await StartCustomMatch(GameMode.Host);
+        }
     }
+
+
+    public async void JoinRandomServer()
+    {
+        SessionInfo availableSession = PhotonManager.sessionList.Find(session =>
+            session.IsOpen && session.PlayerCount < session.MaxPlayers
+        );
+
+        if (availableSession != null)
+        {
+            Debug.Log("Partida disponible encontrada: " + availableSession.Name);
+
+            await StartCustomMatch(GameMode.Client, availableSession.Name);
+        }
+        else
+        {
+            Debug.Log("No hay servidores disponibles.");
+
+            noServersTextMenu.SetActive(true);
+
+            StartCoroutine(HideNoServersMessage());
+        }
+    }
+
+    private IEnumerator HideNoServersMessage()
+    {
+        yield return new WaitForSeconds(3f);
+
+        noServersTextMenu.SetActive(false);
+    }
+
 
     public async Task StartCustomMatch(GameMode mode)
     {
@@ -228,7 +277,7 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
             GameMode = mode,
             SessionName = sessionName.text,
             Scene = sceneInfo,
-            PlayerCount = int.Parse(playerCount.options[playerCount.value].text),
+            PlayerCount = mode == GameMode.Host ? 10 : int.Parse(playerCount.options[playerCount.value].text),
             IsVisible = !privateServer.isOn,
         });
 
@@ -239,6 +288,7 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
             serversPanel.SetActive(false);
             createPanel.SetActive(false);
             joinPanel.SetActive(false);
+            menuPanel.SetActive(false);
         }
         else
         {
@@ -250,15 +300,15 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public async Task StartCustomMatch(GameMode mode, string serverName)
     {
-        runner.ProvideInput = true;
+        networkRunner.ProvideInput = true;
 
         connectingPanel.SetActive(true);
 
-        var scene = SceneRef.FromIndex(1);
+        var scene = SceneRef.FromIndex(0);
         var sceneInfo = new NetworkSceneInfo();
         sceneInfo.AddSceneRef(scene, LoadSceneMode.Additive);
 
-        var result = await runner.StartGame(new StartGameArgs
+        var result = await networkRunner.StartGame(new StartGameArgs
         {
             GameMode = mode,
             SessionName = serverName,
@@ -272,6 +322,7 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
         {
             serversPanel.SetActive(false);
             joinPanel.SetActive(false);
+            menuPanel.SetActive(false);
         }
         else
         {
@@ -371,6 +422,7 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
     {
+        
         if (runner.IsServer)
         {
             if (playerSpawnPoints == null || playerSpawnPoints.Length == 0)
@@ -399,6 +451,7 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
             Transform spawnPoint = playerSpawnPoints[spawnIndex];
 
             players.Add(player, runner.Spawn(playerPrefab, spawnPoint.position, spawnPoint.rotation, player));
+            playerKills[player] = 0;
             playerSpawnIndices.Add(player, spawnIndex);
         }
 
@@ -413,17 +466,24 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
         StartCoroutine(RespawnPlayerCoroutine(player));
     }
 
-   private IEnumerator RespawnPlayerCoroutine(PlayerRef player)
-{
-    yield return new WaitForSeconds(respawnTime);
+    private IEnumerator RespawnPlayerCoroutine(PlayerRef player)
+    {
+        yield return new WaitForSeconds(respawnTime);
 
-    if (!players.ContainsKey(player)) yield break;
+        if (!players.ContainsKey(player)) yield break;
 
-    int spawnIndex = playerSpawnIndices[player];
-    Transform spawnPoint = playerSpawnPoints[spawnIndex];
+        int spawnIndex = playerSpawnIndices[player];
+        Transform spawnPoint = playerSpawnPoints[spawnIndex];
 
-    players[player] = networkRunner.Spawn(playerPrefab, spawnPoint.position, spawnPoint.rotation, player);
-}
+        players[player] = networkRunner.Spawn(playerPrefab, spawnPoint.position, spawnPoint.rotation, player);
+
+        PlayerMovement playerMovement = players[player].GetComponent<PlayerMovement>();
+
+        if (playerMovement != null)
+        {
+            playerMovement.SetKills(playerKills[player]);
+        }
+    }
 
     //Cuando un jugador sle de a partida
     // Cuando un jugador se sale
@@ -438,6 +498,7 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
 
             players.Remove(player);
             playerSpawnIndices.Remove(player);
+            playerKills.Remove(player);
         }
     }
     public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress)
@@ -505,5 +566,53 @@ public class PhotonManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         return player.PlayerId;
+    }
+
+    public void AddPlayerKill(PlayerRef player)
+    {
+        if (!networkRunner.IsServer) return;
+
+        if (!playerKills.ContainsKey(player)) return;
+
+        playerKills[player]++;
+
+        if (players.TryGetValue(player, out NetworkObject playerObject))
+        {
+            if (playerObject != null && playerObject.IsValid)
+            {
+                PlayerMovement playerMovement = playerObject.GetComponent<PlayerMovement>();
+
+                if (playerMovement != null)
+                {
+                    playerMovement.SetKills(playerKills[player]);
+                }
+            }
+        }
+    }
+    public void ShowResultsPanel()
+    {
+        resultsPanel.SetActive(true);
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    public async void ReturnToMenu()
+    {
+        if (networkRunner == null) return;
+
+        await networkRunner.Shutdown(false);
+    }
+    public void ReturnFromDisconnect()
+    {
+        disconnectPanel.SetActive(false);
+        menuPanel.SetActive(true);
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+    public void QuitGame()
+    {
+        Application.Quit();
     }
 }
